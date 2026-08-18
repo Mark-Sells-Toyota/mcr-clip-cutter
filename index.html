@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#15171B">
+<title>MCR Worship — Clip Cutter</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Lora:ital@1&family=JetBrains+Mono:wght@500;700&display=swap');
+
+  :root{
+    --bg:#15171B;
+    --card:#1D2025;
+    --line:#2C3038;
+    --gold:#C9A24B;
+    --gold-bright:#E7C878;
+    --text:#EDEAE2;
+    --muted:#8A8F98;
+    --danger:#C9694B;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0; padding:0; background:var(--bg); color:var(--text);
+    font-family:'Poppins',sans-serif; min-height:100vh;
+    padding-bottom: env(safe-area-inset-bottom);}
+
+  .wrap{max-width:520px; margin:0 auto; padding:0 18px 48px;}
+
+  header{padding:28px 18px 18px; text-align:center; border-bottom:1px solid var(--line);}
+  .brand-eyebrow{font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.22em;
+    color:var(--gold); text-transform:uppercase;}
+  h1{font-family:'Poppins',sans-serif; font-weight:800; font-size:22px; letter-spacing:.02em;
+    margin:6px 0 2px; text-transform:uppercase;}
+  .tagline{font-family:'Lora',serif; font-style:italic; color:var(--muted); font-size:13.5px; margin:0;}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin-top:18px;}
+
+  .filebtn{display:block; width:100%; padding:16px; text-align:center; background:transparent;
+    border:1.5px dashed var(--line); border-radius:12px; color:var(--muted);
+    font-family:'JetBrains Mono',monospace; font-size:13px; cursor:pointer;}
+  .filebtn.has-file{border-color:var(--gold); color:var(--gold-bright);}
+  input[type=file]{display:none;}
+
+  #songTitle{margin-top:10px; font-size:14px; color:var(--text); text-align:center; word-break:break-word;}
+
+  canvas#wave{width:100%; height:110px; display:block; border-radius:10px; background:#101216; margin-top:14px;
+    touch-action:none;}
+
+  .scoreboard{display:flex; justify-content:space-between; align-items:center; margin-top:14px;
+    background:#101216; border:1px solid var(--line); border-radius:10px; padding:12px 16px;}
+  .sb-block{text-align:center;}
+  .sb-label{font-family:'JetBrains Mono',monospace; font-size:9.5px; letter-spacing:.16em; color:var(--muted); text-transform:uppercase;}
+  .sb-value{font-family:'JetBrains Mono',monospace; font-size:22px; font-weight:700; color:var(--gold-bright);
+    font-variant-numeric: tabular-nums; margin-top:2px;}
+  .sb-sep{color:var(--line); font-size:20px;}
+
+  .row{display:flex; gap:10px; margin-top:14px;}
+  .field{flex:1;}
+  .field label{display:block; font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.12em;
+    color:var(--muted); text-transform:uppercase; margin-bottom:6px;}
+  .field input[type=text], .field input[type=number]{width:100%; background:#101216; border:1px solid var(--line);
+    color:var(--text); border-radius:8px; padding:10px; font-family:'JetBrains Mono',monospace; font-size:14px;}
+
+  input[type=range]{width:100%; accent-color:var(--gold);}
+  .duration-row{margin-top:6px;}
+  .duration-row .sb-value{font-size:15px; text-align:right;}
+
+  .btns{display:flex; gap:10px; margin-top:18px;}
+  button.action{flex:1; padding:14px; border-radius:10px; border:none; font-family:'Poppins',sans-serif;
+    font-weight:700; font-size:14px; letter-spacing:.02em; cursor:pointer;}
+  .btn-preview{background:transparent; border:1.5px solid var(--gold); color:var(--gold-bright);}
+  .btn-preview.playing{background:var(--gold); color:#15171B;}
+  .btn-export{background:var(--gold); color:#15171B;}
+  .btn-export:disabled, .btn-preview:disabled{opacity:.4; cursor:not-allowed;}
+
+  .namefmt{margin-top:14px;}
+
+  select{width:100%; background:#101216; border:1px solid var(--line); color:var(--text);
+    border-radius:8px; padding:10px; font-family:'JetBrains Mono',monospace; font-size:14px;}
+
+  .status{margin-top:12px; font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--muted); text-align:center; min-height:16px;}
+  .status.err{color:var(--danger);}
+  .status.ok{color:var(--gold-bright);}
+
+  .hint{margin-top:22px; font-size:11.5px; color:var(--muted); text-align:center; line-height:1.6;}
+  .hint b{color:var(--text);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand-eyebrow">MCR Worship</div>
+    <h1>Clip Cutter</h1>
+    <p class="tagline">Pull the moment. Post the moment.</p>
+  </header>
+
+  <div class="card">
+    <label class="filebtn" id="fileLabel" for="fileInput">Tap to choose a song (MP3, WAV, MP4, M4A)</label>
+    <input type="file" id="fileInput" accept="audio/*,video/mp4,.mp3,.mpga,.mpeg,.mp2,.m4a,.mp4,.wav,.aac,audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/aac">
+    <div id="songTitle"></div>
+
+    <canvas id="wave" width="600" height="110"></canvas>
+
+    <div class="scoreboard">
+      <div class="sb-block">
+        <div class="sb-label">In</div>
+        <div class="sb-value" id="sbStart">0:00</div>
+      </div>
+      <div class="sb-sep">—</div>
+      <div class="sb-block">
+        <div class="sb-label">Out</div>
+        <div class="sb-value" id="sbEnd">0:00</div>
+      </div>
+      <div class="sb-sep">·</div>
+      <div class="sb-block">
+        <div class="sb-label">Length</div>
+        <div class="sb-value" id="sbLen">0.0s</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="startInput">Start (m:ss)</label>
+        <input type="text" id="startInput" placeholder="1:12" value="0:00">
+      </div>
+      <div class="field">
+        <label for="durInput">Length (sec)</label>
+        <input type="number" id="durInput" min="1" max="60" step="0.5" value="12">
+      </div>
+    </div>
+    <div class="duration-row">
+      <input type="range" id="durSlider" min="5" max="20" step="0.5" value="12">
+    </div>
+
+    <div class="btns">
+      <button class="action btn-preview" id="previewBtn" disabled>▶ Preview</button>
+      <button class="action btn-export" id="exportBtn" disabled>Export Clip</button>
+    </div>
+
+    <div class="namefmt">
+      <label for="fmtSelect" style="display:block; font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.12em; color:var(--muted); text-transform:uppercase; margin-bottom:6px;">Clip name</label>
+      <input type="text" id="clipName" placeholder="cherish_chorus" style="width:100%; background:#101216; border:1px solid var(--line); color:var(--text); border-radius:8px; padding:10px; font-family:'JetBrains Mono',monospace; font-size:14px;">
+    </div>
+
+    <div class="status" id="status"></div>
+    <audio id="previewPlayer" controls style="display:none; width:100%; margin-top:10px;"></audio>
+    <a id="manualLink" style="display:none; margin-top:10px; text-align:center; color:var(--gold-bright); font-family:'JetBrains Mono',monospace; font-size:12px; text-decoration:underline; word-break:break-all;"></a>
+  </div>
+
+  <p class="hint">Everything happens on this device — nothing is uploaded anywhere.<br>
+  Exports as <b>WAV</b> (full quality, works everywhere). To post to TikTok/Reels/Shorts you'll still need to pair the clip with a video or static image.<br><br>
+  <b>Add to Home Screen</b> (Share icon → Add to Home Screen) to open this like an app.</p>
+</div>
+
+<script>
+let audioCtx = null;
+let audioBuffer = null;
+let sourceNode = null;
+let isPlaying = false;
+let fileNameBase = "clip";
+
+const fileInput = document.getElementById('fileInput');
+const fileLabel = document.getElementById('fileLabel');
+const songTitle = document.getElementById('songTitle');
+const canvas = document.getElementById('wave');
+const ctx2d = canvas.getContext('2d');
+const startInput = document.getElementById('startInput');
+const durInput = document.getElementById('durInput');
+const durSlider = document.getElementById('durSlider');
+const previewBtn = document.getElementById('previewBtn');
+const exportBtn = document.getElementById('exportBtn');
+const statusEl = document.getElementById('status');
+const clipNameInput = document.getElementById('clipName');
+const sbStart = document.getElementById('sbStart');
+const sbEnd = document.getElementById('sbEnd');
+const sbLen = document.getElementById('sbLen');
+const previewPlayer = document.getElementById('previewPlayer');
+const manualLink = document.getElementById('manualLink');
+
+function setStatus(msg, kind){
+  statusEl.textContent = msg || '';
+  statusEl.className = 'status' + (kind ? ' ' + kind : '');
+}
+
+function fmtTime(sec){
+  sec = Math.max(0, sec);
+  const m = Math.floor(sec/60);
+  const s = (sec - m*60);
+  return m + ':' + s.toFixed(2).padStart(5,'0').replace(/0+$/,'').replace(/\.$/,'') ;
+}
+function fmtClock(sec){
+  sec = Math.max(0, Math.floor(sec));
+  const m = Math.floor(sec/60);
+  const s = sec - m*60;
+  return m + ':' + String(s).padStart(2,'0');
+}
+
+function parseTimestamp(ts){
+  ts = ts.trim();
+  const parts = ts.split(':').map(Number);
+  if(parts.some(isNaN)) return null;
+  if(parts.length === 1) return parts[0];
+  if(parts.length === 2) return parts[0]*60 + parts[1];
+  if(parts.length === 3) return parts[0]*3600 + parts[1]*60 + parts[2];
+  return null;
+}
+
+fileInput.addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if(!file) return;
+  setStatus('Decoding audio…');
+  fileLabel.textContent = 'Tap to choose a different song';
+  fileLabel.classList.add('has-file');
+  songTitle.textContent = file.name;
+  fileNameBase = file.name.replace(/\.[^/.]+$/, '');
+  clipNameInput.value = fileNameBase.toLowerCase().replace(/[^a-z0-9]+/g,'_').slice(0,40);
+
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const arrayBuf = await file.arrayBuffer();
+    audioBuffer = await audioCtx.decodeAudioData(arrayBuf);
+    drawWaveform(audioBuffer);
+    previewBtn.disabled = false;
+    exportBtn.disabled = false;
+    setStatus('Loaded: ' + fmtClock(audioBuffer.duration) + ' total length', 'ok');
+    updateScoreboard();
+  }catch(err){
+    console.error(err);
+    setStatus('Could not decode that file — try converting it to MP3 or WAV first.', 'err');
+  }
+});
+
+function drawWaveform(buffer){
+  const w = canvas.width, h = canvas.height;
+  ctx2d.clearRect(0,0,w,h);
+  ctx2d.fillStyle = '#101216';
+  ctx2d.fillRect(0,0,w,h);
+
+  const data = buffer.getChannelData(0);
+  const step = Math.ceil(data.length / w);
+  const mid = h/2;
+  ctx2d.strokeStyle = '#C9A24B';
+  ctx2d.lineWidth = 1;
+  ctx2d.beginPath();
+  for(let x=0; x<w; x++){
+    let min=1.0, max=-1.0;
+    for(let j=0;j<step;j++){
+      const idx = x*step+j;
+      if(idx>=data.length) break;
+      const v = data[idx];
+      if(v<min) min=v;
+      if(v>max) max=v;
+    }
+    ctx2d.moveTo(x, mid + min*mid*0.9);
+    ctx2d.lineTo(x, mid + max*mid*0.9);
+  }
+  ctx2d.stroke();
+
+  highlightSelection();
+}
+
+function highlightSelection(){
+  if(!audioBuffer) return;
+  drawBaseIfNeeded();
+  const w = canvas.width, h = canvas.height;
+  const start = getStartSeconds();
+  const dur = getDurationSeconds();
+  const total = audioBuffer.duration;
+  const x1 = Math.max(0, (start/total)*w);
+  const x2 = Math.min(w, ((start+dur)/total)*w);
+  ctx2d.fillStyle = 'rgba(201,162,75,0.22)';
+  ctx2d.fillRect(x1, 0, Math.max(1,x2-x1), h);
+  ctx2d.strokeStyle = '#E7C878';
+  ctx2d.lineWidth = 2;
+  ctx2d.strokeRect(x1, 0, Math.max(1,x2-x1), h);
+}
+
+let baseImageData = null;
+function drawBaseIfNeeded(){
+  if(!audioBuffer) return;
+  if(!baseImageData){
+    drawWaveformBaseOnly(audioBuffer);
+    baseImageData = ctx2d.getImageData(0,0,canvas.width,canvas.height);
+  } else {
+    ctx2d.putImageData(baseImageData,0,0);
+  }
+}
+
+function drawWaveformBaseOnly(buffer){
+  const w = canvas.width, h = canvas.height;
+  ctx2d.clearRect(0,0,w,h);
+  ctx2d.fillStyle = '#101216';
+  ctx2d.fillRect(0,0,w,h);
+  const data = buffer.getChannelData(0);
+  const step = Math.ceil(data.length / w);
+  const mid = h/2;
+  ctx2d.strokeStyle = '#C9A24B';
+  ctx2d.lineWidth = 1;
+  ctx2d.beginPath();
+  for(let x=0; x<w; x++){
+    let min=1.0, max=-1.0;
+    for(let j=0;j<step;j++){
+      const idx = x*step+j;
+      if(idx>=data.length) break;
+      const v = data[idx];
+      if(v<min) min=v;
+      if(v>max) max=v;
+    }
+    ctx2d.moveTo(x, mid + min*mid*0.9);
+    ctx2d.lineTo(x, mid + max*mid*0.9);
+  }
+  ctx2d.stroke();
+}
+
+function getStartSeconds(){
+  const parsed = parseTimestamp(startInput.value);
+  return parsed === null ? 0 : Math.max(0, parsed);
+}
+function getDurationSeconds(){
+  const v = parseFloat(durInput.value);
+  return isNaN(v) ? 12 : Math.max(1, v);
+}
+
+function updateScoreboard(){
+  const start = getStartSeconds();
+  const dur = getDurationSeconds();
+  let end = start + dur;
+  if(audioBuffer) end = Math.min(end, audioBuffer.duration);
+  sbStart.textContent = fmtClock(start) + '.' + String(Math.floor((start%1)*10));
+  sbEnd.textContent = fmtClock(end) + '.' + String(Math.floor((end%1)*10));
+  sbLen.textContent = dur.toFixed(1) + 's';
+  if(audioBuffer) highlightSelection();
+}
+
+startInput.addEventListener('input', updateScoreboard);
+durInput.addEventListener('input', () => { durSlider.value = durInput.value; updateScoreboard(); });
+durSlider.addEventListener('input', () => { durInput.value = durSlider.value; updateScoreboard(); });
+
+// Tap-to-set-start on waveform
+canvas.addEventListener('click', (e) => {
+  if(!audioBuffer) return;
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) / rect.width * canvas.width;
+  const frac = x / canvas.width;
+  const start = frac * audioBuffer.duration;
+  startInput.value = fmtClock(Math.floor(start)) === '0:00' ? start.toFixed(2) : secToMSS(start);
+  updateScoreboard();
+});
+function secToMSS(sec){
+  const m = Math.floor(sec/60);
+  const s = (sec - m*60).toFixed(2);
+  return m + ':' + s.padStart(5,'0');
+}
+
+previewBtn.addEventListener('click', () => {
+  if(!audioBuffer || !audioCtx) return;
+  if(isPlaying){
+    stopPreview();
+    return;
+  }
+  const start = getStartSeconds();
+  let dur = getDurationSeconds();
+  if(start >= audioBuffer.duration){
+    setStatus('Start time is past the end of the song.', 'err');
+    return;
+  }
+  dur = Math.min(dur, audioBuffer.duration - start);
+
+  sourceNode = audioCtx.createBufferSource();
+  sourceNode.buffer = audioBuffer;
+  const gainNode = audioCtx.createGain();
+  sourceNode.connect(gainNode).connect(audioCtx.destination);
+
+  const now = audioCtx.currentTime;
+  const fade = 0.3;
+  gainNode.gain.setValueAtTime(0, now);
+  gainNode.gain.linearRampToValueAtTime(1, now + Math.min(fade, dur/2));
+  gainNode.gain.setValueAtTime(1, now + Math.max(0, dur - fade));
+  gainNode.gain.linearRampToValueAtTime(0, now + dur);
+
+  sourceNode.start(now, start, dur);
+  isPlaying = true;
+  previewBtn.textContent = '■ Stop';
+  previewBtn.classList.add('playing');
+  setStatus('Previewing…');
+
+  sourceNode.onended = () => {
+    stopPreview();
+  };
+});
+
+function stopPreview(){
+  if(sourceNode){
+    try{ sourceNode.stop(); }catch(e){}
+    sourceNode.disconnect();
+    sourceNode = null;
+  }
+  isPlaying = false;
+  previewBtn.textContent = '▶ Preview';
+  previewBtn.classList.remove('playing');
+  setStatus('');
+}
+
+exportBtn.addEventListener('click', async () => {
+  if(!audioBuffer) return;
+  const start = getStartSeconds();
+  let dur = getDurationSeconds();
+  if(start >= audioBuffer.duration){
+    setStatus('Start time is past the end of the song.', 'err');
+    return;
+  }
+  dur = Math.min(dur, audioBuffer.duration - start);
+
+  exportBtn.disabled = true;
+  setStatus('Rendering clip…');
+
+  try{
+    const clipBuffer = sliceAndFade(audioBuffer, start, dur, 0.3);
+    const wavBlob = audioBufferToWav(clipBuffer);
+    const name = (clipNameInput.value.trim() || fileNameBase || 'clip') + '.wav';
+
+    // Show an in-page player so you can confirm the clip is valid before saving anywhere
+    const objectUrl = URL.createObjectURL(wavBlob);
+    previewPlayer.src = objectUrl;
+    previewPlayer.style.display = 'block';
+    manualLink.href = objectUrl;
+    manualLink.download = name;
+    manualLink.style.display = 'block';
+    manualLink.textContent = 'Tap here if the save dialog didn\'t open: ' + name;
+
+    const sizeMB = (wavBlob.size / (1024*1024)).toFixed(2);
+    setStatus('Rendered ' + sizeMB + ' MB. Opening save/share…', 'ok');
+
+    await downloadBlob(wavBlob, name);
+    setStatus('Exported: ' + name + ' (' + sizeMB + ' MB)', 'ok');
+  }catch(err){
+    if(err && err.name === 'AbortError'){
+      setStatus('Save cancelled — clip is still playable above.', '');
+    } else {
+      console.error(err);
+      setStatus('Save dialog failed — use the manual link below.', 'err');
+    }
+  }finally{
+    exportBtn.disabled = false;
+  }
+});
+
+function sliceAndFade(buffer, startSec, durSec, fadeSec){
+  const sampleRate = buffer.sampleRate;
+  const numChannels = buffer.numberOfChannels;
+  const startSample = Math.floor(startSec * sampleRate);
+  const numSamples = Math.floor(durSec * sampleRate);
+  const fadeSamples = Math.min(Math.floor(fadeSec * sampleRate), Math.floor(numSamples/2));
+
+  const outBuffer = audioCtx.createBuffer(numChannels, numSamples, sampleRate);
+  for(let ch=0; ch<numChannels; ch++){
+    const inData = buffer.getChannelData(ch);
+    const outData = outBuffer.getChannelData(ch);
+    for(let i=0; i<numSamples; i++){
+      let sample = inData[startSample + i] || 0;
+      if(i < fadeSamples){
+        sample *= i / fadeSamples;
+      } else if(i > numSamples - fadeSamples){
+        sample *= (numSamples - i) / fadeSamples;
+      }
+      outData[i] = sample;
+    }
+  }
+  return outBuffer;
+}
+
+function audioBufferToWav(buffer){
+  const numChannels = buffer.numberOfChannels;
+  const sampleRate = buffer.sampleRate;
+  const format = 1; // PCM
+  const bitDepth = 16;
+
+  let interleaved;
+  if(numChannels === 2){
+    interleaved = interleave(buffer.getChannelData(0), buffer.getChannelData(1));
+  } else {
+    interleaved = buffer.getChannelData(0);
+  }
+
+  const dataLength = interleaved.length * (bitDepth/8);
+  const bufferArr = new ArrayBuffer(44 + dataLength);
+  const view = new DataView(bufferArr);
+
+  writeString(view, 0, 'RIFF');
+  view.setUint32(4, 36 + dataLength, true);
+  writeString(view, 8, 'WAVE');
+  writeString(view, 12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, format, true);
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * numChannels * (bitDepth/8), true);
+  view.setUint16(32, numChannels * (bitDepth/8), true);
+  view.setUint16(34, bitDepth, true);
+  writeString(view, 36, 'data');
+  view.setUint32(40, dataLength, true);
+
+  floatTo16BitPCM(view, 44, interleaved);
+
+  return new Blob([view.buffer], {type:'audio/wav'});
+}
+
+function interleave(left, right){
+  const length = left.length + right.length;
+  const result = new Float32Array(length);
+  let index = 0, inputIndex = 0;
+  while(index < length){
+    result[index++] = left[inputIndex];
+    result[index++] = right[inputIndex];
+    inputIndex++;
+  }
+  return result;
+}
+
+function floatTo16BitPCM(view, offset, input){
+  for(let i=0; i<input.length; i++, offset+=2){
+    let s = Math.max(-1, Math.min(1, input[i]));
+    s = s < 0 ? s*0x8000 : s*0x7FFF;
+    view.setInt16(offset, s, true);
+  }
+}
+
+function writeString(view, offset, string){
+  for(let i=0; i<string.length; i++){
+    view.setUint8(offset+i, string.charCodeAt(i));
+  }
+}
+
+async function downloadBlob(blob, filename){
+  // Desktop Chrome/Edge: native "Save As" dialog, pick any folder
+  if(window.showSaveFilePicker){
+    try{
+      const handle = await window.showSaveFilePicker({
+        suggestedName: filename,
+        types: [{ description: 'WAV audio', accept: {'audio/wav': ['.wav']} }]
+      });
+      const writable = await handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      return;
+    }catch(err){
+      if(err.name === 'AbortError'){ setStatus('Export cancelled.'); throw err; }
+      // fall through to next method if the picker isn't usable
+    }
+  }
+
+  // Mobile (iOS/Android): share sheet lets you pick Files app location, AirDrop, etc.
+  try{
+    const file = new File([blob], filename, {type:'audio/wav'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file], title: filename});
+      return;
+    }
+  }catch(err){
+    if(err.name === 'AbortError'){ setStatus('Export cancelled.'); throw err; }
+    // fall through to plain download if share isn't usable
+  }
+
+  // Fallback: standard browser download (goes to default Downloads location)
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+</script>
+</body>
+</html>
